@@ -295,24 +295,9 @@
 
     <!-- Normal scrolling text section after scrollytelling -->
     <article class="post-scrolly">
-      <h2>Increasing intensity</h2>
+      <h3>Corin Faife</h3>
       <p>
-        As the conflict continues into its fourth year, the humanitarian toll remains staggering.
-        Millions of Ukrainians have been displaced, with many seeking refuge in neighboring
-        European countries. The United Nations estimates that over 14 million people require
-        humanitarian assistance.
-      </p>
-      <p>
-        The economic impact extends far beyond Ukraine's borders. Global food prices have
-        fluctuated dramatically, as Ukraine—once known as the "breadbasket of Europe"—struggles
-        to maintain agricultural exports. Energy markets have been equally volatile, with European
-        nations scrambling to reduce dependence on Russian gas.
-      </p>
-      <p>
-        The coming months will be critical. Both sides face logistical
-        challenges that could influence the trajectory of negotiations. Whether the current
-        diplomatic momentum can translate into lasting peace remains an open question—one that
-        will shape the future of European security for generations to come.
+       2026
       </p>
     </article>
   </div>
