@@ -6,16 +6,35 @@
   // Active step index bound from <Scrolly>
   let currentStep = 0;
 
-  // PATTERN 1: local array for quick iteration/prototyping
-  const slides = [
-    { src: 'https://scrolly.corinfaife.co/img/Ukraine1.jpg', alt: 'Lead image' },
-    { src: 'https://scrolly.corinfaife.co/img/Ukraine2.jpg', alt: 'First detail image' },
-    { src: 'https://scrolly.corinfaife.co/img/Ukraine3.jpg', alt: 'Second detail image' },
-    { src: 'https://scrolly.corinfaife.co/img/Ukraine4.jpg', alt: 'Closing image' }
-  ];
+  // One frame per Atlantic season, 1950-2025. Built by scripts/optimize-maps.sh
+  // from the source PNGs in static/map/ (1136x906) into two WebP widths.
+  const YEARS = Array.from({ length: 2025 - 1950 + 1 }, (_, i) => 1950 + i);
 
-  // Nice, simple crossfade as steps change
-  const [send, receive] = crossfade({ duration: 250 });
+  const slides = YEARS.map((year) => ({
+    year,
+    src: `/frames/majors_${year}-1136.webp`,
+    srcset: `/frames/majors_${year}-640.webp 640w, /frames/majors_${year}-1136.webp 1136w`,
+    alt: `Map of major Atlantic hurricane tracks in the ${year} season`
+  }));
+
+  // Rendered width of the panel in each layout regime. Declared explicitly so
+  // the hidden prefetch images (below) resolve the same way the visible one
+  // does. Above 1100px the scrolly breaks out of the reading column, so the
+  // browser needs the larger figure or it keeps picking 640w and upscaling.
+  const SIZES = '(max-width: 900px) 90vw, (max-width: 1100px) 62vw, 670px';
+
+  // Only the active frame plus its immediate neighbours are ever in the DOM, so
+  // the browser fetches a handful of images rather than all 76. The neighbours
+  // are hidden but still requested, which warms the cache before the crossfade
+  // reaches them.
+  const PRELOAD_RADIUS = 3;
+  $: neighbours = slides.filter(
+    (_, i) => i !== currentStep && Math.abs(i - currentStep) <= PRELOAD_RADIUS
+  );
+
+  // Short crossfade: steps are now ~a third of a screen each, so a slow fade
+  // would still be running when the next frame arrives.
+  const [send, receive] = crossfade({ duration: 120 });
 </script>
 
 <style>
@@ -54,6 +73,24 @@
     margin-top: 2rem;
   }
 
+  /* Once the two-column layout kicks in, let the scrolly break out of the 70ch
+     reading column so the maps render larger. The article text stays at its
+     measure.
+
+     calc(150% - 1rem) is the width that makes the image column exactly 1.5x the
+     un-broken size. Narrow desktops can't fit that, so it's clamped to 94vw and
+     they get whatever the viewport allows rather than reverting to the small
+     column. Percentages resolve against .content either way, so the margins
+     re-centre the block at any resulting width. */
+  @media (min-width: 901px) {
+    .layout {
+      --layout-width: min(calc(150% - 1rem), 94vw);
+      gap: 2rem;
+      width: var(--layout-width);
+      margin-inline: calc((100% - var(--layout-width)) / 2);
+    }
+  }
+
   /* Sticky graphic panel */
   .sticky {
     position: sticky;
@@ -67,7 +104,7 @@
 
   .image-container {
     position: relative;
-    aspect-ratio: 3/4;
+    aspect-ratio: 1136/906;   /* matches the source map frames */
   }
 
   .hero {
@@ -78,6 +115,19 @@
     height: 100%;
     border-radius: 6px;
     object-fit: contain;
+  }
+
+  /* Neighbouring frames: same box as .hero so srcset resolves identically,
+     but invisible and inert. Present only to trigger the fetch. */
+  .preload {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .meta {
@@ -92,7 +142,7 @@
   }
 
   .steps .step {
-    min-height: 90vh;              /* generous while learning */
+    min-height: 35vh;              /* short: 76 frames, so one per third of a screen */
     display: grid;
     align-content: center;
     background: transparent;       /* keep transparent so sticky panel is visible */
@@ -100,14 +150,20 @@
 
   .steps .step p {
     font: 600 1.1rem/1.45 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
     background: #f5f5f5;
-    padding: 1.25rem 1rem;
+    padding: .6rem 1rem;
     border-radius: .75rem;
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+    opacity: .45;
+    transition: opacity .2s ease;
   }
+
 
   .steps .step.active p {
     outline: 1px solid #ccc;
+    opacity: 1;
   }
 
   /* Small screens: overlay layout */
@@ -136,8 +192,8 @@
       padding-top: 60vh;           /* push first step below the fold on mobile */
     }
     .steps .step {
-      min-height: 70vh;
-      padding: 1rem;
+      min-height: 30vh;
+      padding: .5rem 1rem;
     }
     .steps .step p {
       background: rgba(255, 255, 255, 0.85);
@@ -179,12 +235,10 @@
 
 <main>
   <div class="content">
-    <h1>War in Ukraine</h1>
-    <h2>A scrolly demo featuring images, sections and body text</h2>
+    <h1>Hurricane Season</h1>
+    <h2>The strongest storms in the Atlantic are happening more often</h2>
     <p>
-      Scroll down: as each step enters the viewport, the image
-      on the left updates. The intro uses “sticky graphic + steps” pattern,
-      with paragraph text after.
+      The maps below show every hurricane of Category 3 or higher in the Atlantic from 1950 through 2025. Each frame represents a single season, with the strongest storms highlighted in red. Use the scroll to explore how the frequency and intensity of these storms have changed over time.
     </p>
 
     <div class="layout">
@@ -196,44 +250,52 @@
               <img
                 class="hero"
                 src={s.src}
+                srcset={s.srcset}
+                sizes={SIZES}
                 alt={s.alt}
-                loading="eager"
+                width="1136"
+                height="906"
+                fetchpriority="high"
+                decoding="async"
                 in:receive={{key: 'hero'}}
                 out:send={{key: 'hero'}}
               />
             {/if}
           {/each}
+
+          {#each neighbours as s (s.year)}
+            <img
+              class="preload"
+              src={s.src}
+              srcset={s.srcset}
+              sizes={SIZES}
+              alt=""
+              aria-hidden="true"
+              fetchpriority="low"
+              decoding="async"
+            />
+          {/each}
         </div>
         <div class="meta">
-          Image {(currentStep ?? 0) + 1} of {slides.length}
+          {slides[currentStep ?? 0]?.year} &middot; {(currentStep ?? 0) + 1} of {slides.length}
         </div>
       </aside>
 
-      <!-- Steps drive the sticky image via bind:value -->
+      <!-- Steps drive the sticky image via bind:value: one short step per frame -->
       <div class="steps">
         <Scrolly bind:value={currentStep}>
-          <div class="step" class:active={currentStep === 0}>
-            <p><strong>Donbas:</strong> The deadly frontline of the Russia-Ukraine war. A steel manufacturing powerhouse, the region is well connected to the Sea of Azov by rivers and man-made canals. It is also known for its fertile agricultural ground and rich mineral deposits.</p>
-          </div>
-
-          <div class="step" class:active={currentStep === 1}>
-            <p><strong>Pokrovsk:</strong> An important logistics hub for transportation. It is located 56 kilometres (35 mi) northwest of Donetsk. As of December 2025, the city is under Russian occupation</p>
-          </div>
-
-          <div class="step" class:active={currentStep === 2}>
-            <p><strong>US Plan:</strong> The U.S.-led push to end Russia’s nearly 4-year-old war in Ukraine gained momentum late last year and is moving ahead in 2026, with leaders, diplomats and envoys traveling to a flurry of meetings to discuss a potential deal.</p>
-          </div>
-
-          <div class="step" class:active={currentStep === 3}>
-            <p><strong>Russian advances:</strong> Russian forces made many significant advances in 2025. While it struggles to hold territory, Kyiv eyes economic and political fronts to turn its fortunes around.</p>
-          </div>
+          {#each slides as s, i (s.year)}
+            <div class="step" class:active={currentStep === i}>
+              <p>{s.year}</p>
+            </div>
+          {/each}
         </Scrolly>
       </div>
     </div>
 
     <!-- Normal scrolling text section after scrollytelling -->
     <article class="post-scrolly">
-      <h2>The Road Ahead</h2>
+      <h2>Increasing intensity</h2>
       <p>
         As the conflict continues into its fourth year, the humanitarian toll remains staggering.
         Millions of Ukrainians have been displaced, with many seeking refuge in neighboring
@@ -245,19 +307,6 @@
         fluctuated dramatically, as Ukraine—once known as the "breadbasket of Europe"—struggles
         to maintain agricultural exports. Energy markets have been equally volatile, with European
         nations scrambling to reduce dependence on Russian gas.
-      </p>
-      <p>
-        Diplomatic efforts have intensified in recent months. The proposed peace framework
-        includes provisions for territorial negotiations, security guarantees, and a pathway
-        for Ukraine's European integration. However, significant obstacles remain, including
-        disagreements over the status of occupied territories and the terms of any potential
-        ceasefire.
-      </p>
-      <p>
-        On the ground, Ukrainian forces continue to adapt their strategies, leveraging drone
-        technology and asymmetric warfare tactics to counter Russia's numerical superiority.
-        Western military aid has been crucial, though debates over the pace and scope of
-        assistance continue in capitals from Washington to Berlin.
       </p>
       <p>
         The coming months will be critical. Both sides face logistical

@@ -8,6 +8,10 @@ node_modules
 /.svelte-kit
 /build
 
+# Raw images
+static/map
+/scripts
+
 # OS
 .DS_Store
 Thumbs.db

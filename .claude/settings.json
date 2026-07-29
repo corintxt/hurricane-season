@@ -1,7 +1,16 @@
 {
   "permissions": {
     "allow": [
-      "Bash(xargs du:*)"
+      "Bash(xargs du:*)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:4321/)",
+      "Bash(kill %1)",
+      "Bash(curl -s http://localhost:4322/)",
+      "Bash(grep -o '<div class=\"step[^>]*>.\\\\{0,60\\\\}')",
+      "Bash(sed -n '1p;$p')",
+      "Bash(python -c \"import playwright; print\\('py-playwright ok'\\)\")",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(npx svelte-check *)"
     ]
   }
 }
