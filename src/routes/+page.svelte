@@ -236,9 +236,12 @@
 <main>
   <div class="content">
     <h1>Hurricane Season</h1>
-    <h2>The strongest storms in the Atlantic are happening more often</h2>
+    <h2>The strongest category of storms are occuring more frequently in the Atlantic</h2>
     <p>
-      The maps below show every hurricane of Category 3 or higher in the Atlantic from 1950 through 2025. Each frame represents a single season, with the strongest storms highlighted in red. Use the scroll to explore how the frequency and intensity of these storms have changed over time.
+      The maps below show every hurricane of Category 3 or higher in the US Atlantic region from 1950 through 2025. 
+    </p>
+    <p>
+      Each image represents a single season, with the strongest storm intensity highlighted in red. Scroll to observe how the frequency and intensity of these storms have changed over time.
     </p>
 
     <div class="layout">
